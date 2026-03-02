@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Stamboom 2.0</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"></div>
+      <div class="brandText">
+        <div class="brandTitle">Stamboom 2.0</div>
+        <div class="brandSub">Familieboom + extra informatie</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="card">
+      <h1 class="h1">Invoer</h1>
+
+      <form id="familyForm" class="form" autocomplete="off">
+        <!-- 1 -->
+        <div class="section">
+          <div class="sectionTitle">1. Jij</div>
+          <label class="field">
+            <span>Wat is jouw naam? (zet een * achter de naam als iemand niet meer leeft)</span>
+            <input name="me" type="text" placeholder="Bijv. Jan Jansen*" required>
+          </label>
+        </div>
+
+        <!-- 2 -->
+        <div class="section">
+          <div class="sectionTitle">2. Biologische ouders</div>
+          <div class="grid2">
+            <label class="field">
+              <span>Vader</span>
+              <input name="father" type="text" placeholder="Naam vader">
+            </label>
+            <label class="field">
+              <span>Moeder</span>
+              <input name="mother" type="text" placeholder="Naam moeder">
+            </label>
+          </div>
+        </div>
+
+        <!-- 3 -->
+        <div class="section">
+          <div class="sectionTitle">3. Biologische grootouders</div>
+          <div class="grid2">
+            <label class="field">
+              <span>Vader van vader</span>
+              <input name="ff" type="text" placeholder="Naam">
+            </label>
+            <label class="field">
+              <span>Moeder van vader</span>
+              <input name="fm" type="text" placeholder="Naam">
+            </label>
+            <label class="field">
+              <span>Vader van moeder</span>
+              <input name="mf" type="text" placeholder="Naam">
+            </label>
+            <label class="field">
+              <span>Moeder van moeder</span>
+              <input name="mm" type="text" placeholder="Naam">
+            </label>
+          </div>
+        </div>
+
+        <!-- Partner toggle -->
+        <div class="section">
+          <div class="sectionTitle">Partner</div>
+          <label class="field">
+            <span>Heb je een partner? (aanvinken als dit van toepassing is)</span>
+            <input id="hasPartner" name="hasPartner" type="checkbox" style="width:auto; justify-self:start;">
+          </label>
+
+          <div id="partnerBlock" style="display:none;">
+            <div class="split2" style="margin-top:12px;">
+              <div class="sideCard">
+                <div class="sideTitle">4. Partner</div>
+                <label class="field">
+                  <span>Naam partner</span>
+                  <input name="partner" type="text" placeholder="Naam partner">
+                </label>
+
+                <div class="subCard">
+                  <div class="subTitle">5. Biologische ouders van partner</div>
+                  <div class="grid2">
+                    <label class="field">
+                      <span>Vader</span>
+                      <input name="pfather" type="text" placeholder="Naam">
+                    </label>
+                    <label class="field">
+                      <span>Moeder</span>
+                      <input name="pmother" type="text" placeholder="Naam">
+                    </label>
+                  </div>
+                </div>
+
+                <div class="subCard">
+                  <div class="subTitle">6. Biologische grootouders van partner</div>
+                  <div class="grid2">
+                    <label class="field">
+                      <span>Vader van vader</span>
+                      <input name="pff" type="text" placeholder="Naam">
+                    </label>
+                    <label class="field">
+                      <span>Moeder van vader</span>
+                      <input name="pfm" type="text" placeholder="Naam">
+                    </label>
+                    <label class="field">
+                      <span>Vader van moeder</span>
+                      <input name="pmf" type="text" placeholder="Naam">
+                    </label>
+                    <label class="field">
+                      <span>Moeder van moeder</span>
+                      <input name="pmm" type="text" placeholder="Naam">
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sideCard">
+                <div class="sideTitle">8. Broers & zussen partner</div>
+                <label class="field">
+                  <span>Voer namen in (oud → jong). 1 per regel of gescheiden met komma.</span>
+                  <textarea name="psiblings" rows="10" placeholder="Bijv.
+Anna*
+Bram
+Celine"></textarea>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7 -->
+        <div class="section">
+          <div class="sectionTitle">7. Kinderen (indien van toepassing)</div>
+          <label class="field">
+            <span>Voer namen in (oud → jong). 1 per regel of gescheiden met komma.</span>
+            <textarea name="children" rows="5" placeholder="Bijv.
+Lisa
+Noah*"></textarea>
+          </label>
+        </div>
+
+        <!-- 8 user siblings -->
+        <div class="section">
+          <div class="sectionTitle">8. Broers & zussen (jij)</div>
+          <label class="field">
+            <span>Voer namen in (oud → jong). 1 per regel of gescheiden met komma.</span>
+            <textarea name="siblings" rows="5" placeholder="Bijv.
+Sven
+Mila*"></textarea>
+          </label>
+        </div>
+
+        <!-- 9 influential persons (not schematic) -->
+        <div class="section">
+          <div class="sectionTitle">9. Invloedrijke personen (komt onder de boom in een andere kleur)</div>
+          <label class="field">
+            <span>1 per regel of gescheiden met komma. (familie, vrienden, professionals, mensen die je vaak ziet, etc.)</span>
+            <textarea name="influential" rows="6" placeholder="Bijv.
+Buurvrouw Els
+Coach Tom
+Beste vriend Daan"></textarea>
+          </label>
+        </div>
+
+        <!-- Reflection questions -->
+        <div class="section">
+          <div class="sectionTitle">Reflectie (alleen over je ouders — komt onder de boom)</div>
+
+          <label class="field">
+            <span>Wat heb je van je vader ontvangen als goede eigenschappen?</span>
+            <textarea name="q_father_good" rows="3" placeholder="..."></textarea>
+          </label>
+
+          <label class="field">
+            <span>Wat heb je van je vader ontvangen als minder goede eigenschappen?</span>
+            <textarea name="q_father_less" rows="3" placeholder="..."></textarea>
+          </label>
+
+          <label class="field">
+            <span>Wat heb je van je moeder ontvangen als goede eigenschappen?</span>
+            <textarea name="q_mother_good" rows="3" placeholder="..."></textarea>
+          </label>
+
+          <label class="field">
+            <span>Wat heb je van je moeder ontvangen als minder goede eigenschappen?</span>
+            <textarea name="q_mother_less" rows="3" placeholder="..."></textarea>
+          </label>
+
+          <label class="field">
+            <span>Wat is je verlangen met betrekking tot je eigen leven?</span>
+            <textarea name="q_desire" rows="3" placeholder="..."></textarea>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button class="btnPrimary" type="submit">
+            <span>Maak stamboom</span><span class="arrow" aria-hidden="true">→</span>
+          </button>
+          <button class="btnGhost" type="button" id="clearBtn">Wissen</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <!-- Loader overlay -->
+  <div id="overlay" class="overlay hidden" aria-live="polite" aria-label="Bezig met genereren">
+    <div class="overlayCard">
+      <div class="spinner" aria-hidden="true"></div>
+      <div class="overlayText">
+        <div class="overlayTitle">Stamboom genereren…</div>
+        <div class="overlaySub">Even geduld</div>
+      </div>
+      <div class="progress">
+        <div class="progressFill" id="progressFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

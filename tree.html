@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HOP — Familieoverzicht</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img class="brandLogo" src="hop-logo.png" alt="HOP logo" onerror="this.style.display='none'">
+      <div class="brandText">
+        <div class="brandTitle">HOP — Familieoverzicht</div>
+        <div class="brandSub">Stamboom • Invloedrijke personen • Reflectie</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="treeWrap">
+    <section class="treePanel">
+      <div class="treeTop">
+        <h1 class="treeTitle">Familieboom</h1>
+        <div class="treeActions">
+          <button class="btnGhost" id="backBtn">← Terug</button>
+          <button class="btnPrimary" id="downloadBtn">Download (A4)</button>
+        </div>
+      </div>
+
+      <div class="canvas">
+        <div class="svgScroll">
+          <svg id="treeSvg" viewBox="0 0 1400 860" role="img" aria-label="Stamboom"></svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="treePanel">
+      <div class="treeTop">
+        <h1 class="treeTitle">Invloedrijke personen</h1>
+      </div>
+      <div class="canvas">
+        <div id="influentialBox" class="accentText"></div>
+      </div>
+    </section>
+
+    <section class="treePanel">
+      <div class="treeTop">
+        <h1 class="treeTitle">Reflectie</h1>
+      </div>
+      <div class="canvas" id="reflectionBox"></div>
+    </section>
+  </main>
+
+  <script>
+    const backBtn = document.getElementById("backBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const svg = document.getElementById("treeSvg");
+    const influentialBox = document.getElementById("influentialBox");
+    const reflectionBox = document.getElementById("reflectionBox");
+
+    backBtn.addEventListener("click", () => history.back());
+    downloadBtn.addEventListener("click", () => window.print()); // A4 via CSS
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem("familyTreeDataV2");
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    const d = loadData();
+    const get = (k) => (d[k] && String(d[k]).trim()) ? String(d[k]).trim() : "—";
+    const hasPartner = get("hasPartner") === "1";
+
+    function parseList(text) {
+      const t = (text || "").trim();
+      if (!t) return [];
+      return t.split(/\n|,/g).map(s => s.trim()).filter(Boolean);
+    }
+
+    const me = get("me");
+    const father = get("father");
+    const mother = get("mother");
+    const ff = get("ff");
+    const fm = get("fm");
+    const mf = get("mf");
+    const mm = get("mm");
+
+    const partner = hasPartner ? get("partner") : "—";
+    const pfather = hasPartner ? get("pfather") : "—";
+    const pmother = hasPartner ? get("pmother") : "—";
+    const pff = hasPartner ? get("pff") : "—";
+    const pfm = hasPartner ? get("pfm") : "—";
+    const pmf = hasPartner ? get("pmf") : "—";
+    const pmm = hasPartner ? get("pmm") : "—";
+
+    const siblings = parseList(get("siblings"));
+    const psiblings = hasPartner ? parseList(get("psiblings")) : [];
+    const children = parseList(get("children"));
+
+    const influential = parseList(get("influential"));
+    influentialBox.textContent = influential.length ? influential.join(" • ") : "—";
+
+    function addReflection(title, value) {
+      const wrap = document.createElement("div");
+      wrap.style.marginBottom = "12px";
+
+      const t = document.createElement("div");
+      t.style.fontWeight = "950";
+      t.style.marginBottom = "6px";
+      t.textContent = title;
+
+      const v = document.createElement("div");
+      v.style.color = "rgba(42,35,35,.78)";
+      v.style.whiteSpace = "pre-wrap";
+      v.textContent = (value && value !== "—") ? value : "—";
+
+      wrap.appendChild(t);
+      wrap.appendChild(v);
+      reflectionBox.appendChild(wrap);
+    }
+
+    addReflection("Goede eigenschappen ontvangen van vader", get("q_father_good"));
+    addReflection("Minder goede eigenschappen ontvangen van vader", get("q_father_less"));
+    addReflection("Goede eigenschappen ontvangen van moeder", get("q_mother_good"));
+    addReflection("Minder goede eigenschappen ontvangen van moeder", get("q_mother_less"));
+    addReflection("Verlangen met betrekking tot je eigen leven", get("q_desire"));
+
+    function el(name, attrs = {}) {
+      const e = document.createElementNS("http://www.w3.org/2000/svg", name);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+      return e;
+    }
+
+    const nodeW = 170, nodeH = 46, nodeR = 23;
+    const centerX = 700;
+    const gapCouple = hasPartner ? 220 : 0;
+
+    const pos = {
+      yGrand: 120,
+      yParents: 260,
+      ySiblings: 420,
+      yCouple: 520,
+      yChildren: 680,
+      xMe: hasPartner ? centerX - (gapCouple/2) : centerX,
+      xPartner: hasPartner ? centerX + (gapCouple/2) : centerX
+    };
+
+    function distributeX(count, center, spacing, minX=120, maxX=1280) {
+      if (count <= 0) return [];
+      if (count === 1) return [center];
+      const total = (count - 1) * spacing;
+      let start = center - total/2;
+      let xs = Array.from({length: count}, (_, i) => start + i*spacing);
+
+      const left = xs[0], right = xs[xs.length - 1];
+      if (left < minX || right > maxX) {
+        const available = (maxX - minX);
+        const newSpacing = (count === 1) ? 0 : (available / (count - 1));
+        xs = Array.from({length: count}, (_, i) => minX + i*newSpacing);
+      }
+      return xs;
+    }
+
+    function addNode(cx, cy, label) {
+      const g = el("g");
+      const x = cx - nodeW/2;
+      const y = cy - nodeH/2;
+
+      g.appendChild(el("rect", { x, y, width: nodeW, height: nodeH, rx: nodeR, ry: nodeR, class: "node" }));
+
+      const t = el("text", {
+        x: cx, y: cy + 5, "text-anchor": "middle",
+        class: (String(label).length > 18) ? "nodeTextSmall" : "nodeText"
+      });
+      t.textContent = label;
+
+      g.appendChild(t);
+      svg.appendChild(g);
+      return { cx, cy };
+    }
+
+    function addPairToChild(a, b, child) {
+      const topY = a.cy + nodeH/2;
+      const joinY = topY + 30;
+      const downY = joinY + 28;
+      const midX = (a.cx + b.cx) / 2;
+      const childTop = child.cy - nodeH/2;
+
+      const d = [
+        `M ${a.cx} ${topY} L ${a.cx} ${joinY}`,
+        `M ${b.cx} ${topY} L ${b.cx} ${joinY}`,
+        `M ${a.cx} ${joinY} L ${b.cx} ${joinY}`,
+        `M ${midX} ${joinY} L ${midX} ${downY} L ${child.cx} ${downY} L ${child.cx} ${childTop}`
+      ].join(" ");
+
+      svg.appendChild(el("path", { d, class: "conn" }));
+    }
+
+    const meNode = addNode(pos.xMe, pos.yCouple, me);
+    const partnerNode = hasPartner ? addNode(pos.xPartner, pos.yCouple, partner) : null;
+
+    const fatherNode = addNode(pos.xMe - 120, pos.yParents, father);
+    const motherNode = addNode(pos.xMe + 120, pos.yParents, mother);
+    addPairToChild(fatherNode, motherNode, meNode);
+
+    let pfNode=null, pmNode=null;
+    if (hasPartner) {
+      pfNode = addNode(pos.xPartner - 120, pos.yParents, pfather);
+      pmNode = addNode(pos.xPartner + 120, pos.yParents, pmother);
+      addPairToChild(pfNode, pmNode, partnerNode);
+    }
+
+    const ffNode = addNode((pos.xMe - 120) - 120, pos.yGrand, ff);
+    const fmNode = addNode((pos.xMe - 120) + 120, pos.yGrand, fm);
+    const mfNode = addNode((pos.xMe + 120) - 120, pos.yGrand, mf);
+    const mmNode = addNode((pos.xMe + 120) + 120, pos.yGrand, mm);
+
+    addPairToChild(ffNode, fmNode, fatherNode);
+    addPairToChild(mfNode, mmNode, motherNode);
+
+    if (hasPartner) {
+      const pffNode = addNode((pos.xPartner - 120) - 120, pos.yGrand, pff);
+      const pfmNode = addNode((pos.xPartner - 120) + 120, pos.yGrand, pfm);
+      const pmfNode = addNode((pos.xPartner + 120) - 120, pos.yGrand, pmf);
+      const pmmNode = addNode((pos.xPartner + 120) + 120, pos.yGrand, pmm);
+
+      addPairToChild(pffNode, pfmNode, pfNode);
+      addPairToChild(pmfNode, pmmNode, pmNode);
+    }
+
+    const sibSpacing = 190;
+    const sibLeftXs = distributeX(siblings.length, pos.xMe, sibSpacing, 120, hasPartner ? (centerX - 140) : 1280);
+    const sibNodes = siblings.map((name, i) => addNode(sibLeftXs[i], pos.ySiblings, name));
+
+    if (sibNodes.length) {
+      const hubY = pos.ySiblings - 60;
+      const hubTop = hubY - 10;
+      const joinY = fatherNode.cy + nodeH/2 + 26;
+
+      const dHub = [
+        `M ${fatherNode.cx} ${fatherNode.cy + nodeH/2} L ${fatherNode.cx} ${joinY}`,
+        `M ${motherNode.cx} ${motherNode.cy + nodeH/2} L ${motherNode.cx} ${joinY}`,
+        `M ${fatherNode.cx} ${joinY} L ${motherNode.cx} ${joinY}`,
+        `M ${(fatherNode.cx+motherNode.cx)/2} ${joinY} L ${(fatherNode.cx+motherNode.cx)/2} ${hubTop}`,
+      ].join(" ");
+      svg.appendChild(el("path", { d: dHub, class: "conn" }));
+
+      sibNodes.forEach(n => {
+        const d = `M ${(fatherNode.cx+motherNode.cx)/2} ${hubTop} L ${(fatherNode.cx+motherNode.cx)/2} ${hubY} L ${n.cx} ${hubY} L ${n.cx} ${n.cy - nodeH/2}`;
+        svg.appendChild(el("path", { d, class: "conn" }));
+      });
+
+      const dMe = `M ${(fatherNode.cx+motherNode.cx)/2} ${hubY} L ${meNode.cx} ${hubY} L ${meNode.cx} ${meNode.cy - nodeH/2}`;
+      svg.appendChild(el("path", { d: dMe, class: "conn" }));
+    }
+
+    if (hasPartner && psiblings.length) {
+      const sibRightXs = distributeX(psiblings.length, pos.xPartner, sibSpacing, (centerX + 140), 1280);
+      const pSibNodes = psiblings.map((name, i) => addNode(sibRightXs[i], pos.ySiblings, name));
+
+      const hubY = pos.ySiblings - 60;
+      const hubTop = hubY - 10;
+      const joinY = pfNode.cy + nodeH/2 + 26;
+
+      const dHub = [
+        `M ${pfNode.cx} ${pfNode.cy + nodeH/2} L ${pfNode.cx} ${joinY}`,
+        `M ${pmNode.cx} ${pmNode.cy + nodeH/2} L ${pmNode.cx} ${joinY}`,
+        `M ${pfNode.cx} ${joinY} L ${pmNode.cx} ${joinY}`,
+        `M ${(pfNode.cx+pmNode.cx)/2} ${joinY} L ${(pfNode.cx+pmNode.cx)/2} ${hubTop}`,
+      ].join(" ");
+      svg.appendChild(el("path", { d: dHub, class: "conn" }));
+
+      pSibNodes.forEach(n => {
+        const d = `M ${(pfNode.cx+pmNode.cx)/2} ${hubTop} L ${(pfNode.cx+pmNode.cx)/2} ${hubY} L ${n.cx} ${hubY} L ${n.cx} ${n.cy - nodeH/2}`;
+        svg.appendChild(el("path", { d: d, class: "conn" }));
+      });
+
+      const dPartner = `M ${(pfNode.cx+pmNode.cx)/2} ${hubY} L ${partnerNode.cx} ${hubY} L ${partnerNode.cx} ${partnerNode.cy - nodeH/2}`;
+      svg.appendChild(el("path", { d: dPartner, class: "conn" }));
+    }
+
+    if (children.length) {
+      const anchorX = hasPartner ? (meNode.cx + partnerNode.cx)/2 : meNode.cx;
+      const childXs = distributeX(children.length, anchorX, 190, 140, 1260);
+      const childNodes = children.map((name, i) => addNode(childXs[i], pos.yChildren, name));
+
+      const hubY = pos.yChildren - 70;
+      const hubTop = hubY - 10;
+
+      if (hasPartner) {
+        const joinY = meNode.cy + nodeH/2 + 26;
+        const dHub = [
+          `M ${meNode.cx} ${meNode.cy + nodeH/2} L ${meNode.cx} ${joinY}`,
+          `M ${partnerNode.cx} ${partnerNode.cy + nodeH/2} L ${partnerNode.cx} ${joinY}`,
+          `M ${meNode.cx} ${joinY} L ${partnerNode.cx} ${joinY}`,
+          `M ${(meNode.cx+partnerNode.cx)/2} ${joinY} L ${(meNode.cx+partnerNode.cx)/2} ${hubTop}`,
+        ].join(" ");
+        svg.appendChild(el("path", { d: dHub, class: "conn" }));
+      } else {
+        const dHub = `M ${meNode.cx} ${meNode.cy + nodeH/2} L ${meNode.cx} ${hubTop}`;
+        svg.appendChild(el("path", { d: dHub, class: "conn" }));
+      }
+
+      childNodes.forEach(n => {
+        const d = `M ${anchorX} ${hubTop} L ${anchorX} ${hubY} L ${n.cx} ${hubY} L ${n.cx} ${n.cy - nodeH/2}`;
+        svg.appendChild(el("path", { d: d, class: "conn" }));
+      });
+    }
+  </script>
+</body>
+</html>
